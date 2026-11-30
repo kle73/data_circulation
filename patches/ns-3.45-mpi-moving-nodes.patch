@@ -1,0 +1,216 @@
+diff -ruN a/src/mpi/CMakeLists.txt b/src/mpi/CMakeLists.txt
+--- a/src/mpi/CMakeLists.txt	2026-11-30 13:17:54.720312424 +0100
++++ b/src/mpi/CMakeLists.txt	2026-11-30 13:17:54.727493591 +0100
+@@ -22,6 +22,7 @@
+     model/mpi-receiver.h
+     model/parallel-communication-interface.h
+   LIBRARIES_TO_LINK ${libnetwork}
++                    ${libmobility}
+                     MPI::MPI_CXX
+   TEST_SOURCES ${example_as_test_suite}
+ )
+diff -ruN a/src/mpi/model/null-message-mpi-interface.cc b/src/mpi/model/null-message-mpi-interface.cc
+--- a/src/mpi/model/null-message-mpi-interface.cc	2026-11-30 13:17:54.729696963 +0100
++++ b/src/mpi/model/null-message-mpi-interface.cc	2026-11-30 13:17:54.847301387 +0100
+@@ -415,8 +415,19 @@
+                 NS_ASSERT(pNode && pMpiRec);
+ 
+                 // Schedule the rx event
++                Time rxDelay = rxTime - Simulator::Now();
++                if (rxDelay.IsNegative())
++                {
++                    std::cerr << "[MPI-CAUSAL-VIOLATION] now=" << Simulator::Now().GetSeconds()
++                              << "s pkt_rxTime=" << rxTime.GetSeconds()
++                              << "s behind_by_ns=" << (-rxDelay.GetNanoSeconds())
++                              << " from_mpi_rank=" << status.MPI_SOURCE
++                              << " dest_satellite_node=" << node
++                              << " dest_device=" << dev
++                              << std::endl;
++                }
+                 Simulator::ScheduleWithContext(pNode->GetId(),
+-                                               rxTime - Simulator::Now(),
++                                               rxDelay,
+                                                &MpiReceiver::Receive,
+                                                pMpiRec,
+                                                p);
+diff -ruN a/src/mpi/model/null-message-simulator-impl.cc b/src/mpi/model/null-message-simulator-impl.cc
+--- a/src/mpi/model/null-message-simulator-impl.cc	2026-11-30 13:17:54.733953715 +0100
++++ b/src/mpi/model/null-message-simulator-impl.cc	2026-11-30 13:17:54.846688190 +0100
+@@ -30,6 +30,8 @@
+ #include "ns3/scheduler.h"
+ #include "ns3/simulator.h"
+ 
++#include "ns3/mobility-model.h"
++
+ #include <cmath>
+ #include <fstream>
+ #include <iomanip>
+@@ -178,10 +180,15 @@
+                     remoteChannelBundle =
+                         RemoteChannelBundleManager::Add(remoteNode->GetSystemId());
+                 }
+-
++                // Conservative lookahead: the link delay minus a margin (moving satellites).
+                 TimeValue delay;
+                 channel->GetAttribute("Delay", delay);
+-                remoteChannelBundle->AddChannel(channel, delay.Get());
++                Time safeDelay = delay.Get() - NanoSeconds(150000);
++                if (safeDelay.IsNegative() || safeDelay.IsZero())
++                {
++                    safeDelay = NanoSeconds(1);
++                }
++                remoteChannelBundle->AddChannel(channel, safeDelay);
+             }
+         }
+     }
+@@ -191,6 +198,96 @@
+ 
+     // Initialized to 0 as we don't have a simulation start time.
+     m_safeTime = Time(0);
++    Simulator::Schedule(MicroSeconds(100),
++                        &NullMessageSimulatorImpl::UpdateLookAhead,
++                        this);
++}
++
++void
++NullMessageSimulatorImpl::UpdateLookAhead()
++{
++    NS_LOG_FUNCTION(this);
++
++    if (MpiInterface::GetSize() > 1)
++    {
++        NodeContainer c = NodeContainer::GetGlobal();
++        for (auto iter = c.Begin(); iter != c.End(); ++iter)
++        {
++            if ((*iter)->GetSystemId() != MpiInterface::GetSystemId())
++            {
++                continue;
++            }
++
++            for (uint32_t i = 0; i < (*iter)->GetNDevices(); ++i)
++            {
++                Ptr<NetDevice> localNetDevice = (*iter)->GetDevice(i);
++                // only works for p2p links currently
++                if (!localNetDevice->IsPointToPoint())
++                {
++                    continue;
++                }
++                Ptr<Channel> channel = localNetDevice->GetChannel();
++                if (!channel)
++                {
++                    continue;
++                }
++
++                // grab the adjacent node
++                Ptr<Node> remoteNode;
++                if (channel->GetDevice(0) == localNetDevice)
++                {
++                    remoteNode = (channel->GetDevice(1))->GetNode();
++                }
++                else
++                {
++                    remoteNode = (channel->GetDevice(0))->GetNode();
++                }
++
++                // if it's not remote, don't consider it
++                if (remoteNode->GetSystemId() == MpiInterface::GetSystemId())
++                {
++                    continue;
++                }
++
++                /**
++                 * Add this channel to the remote channel bundle from this task to MPI task on other
++                 * side of the channel.
++                 */
++                Ptr<RemoteChannelBundle> remoteChannelBundle =
++                    RemoteChannelBundleManager::Find(remoteNode->GetSystemId());
++                if (!remoteChannelBundle)
++                {
++                    remoteChannelBundle =
++                        RemoteChannelBundleManager::Add(remoteNode->GetSystemId());
++                }
++                // Current propagation delay from the live satellite positions: the
++                // initial link delay is not a valid lookahead once satellites
++                // approach each other (causality violation).
++                Ptr<MobilityModel> mobA = channel->GetDevice(0)->GetNode()->GetObject<MobilityModel>();
++                Ptr<MobilityModel> mobB = channel->GetDevice(1)->GetNode()->GetObject<MobilityModel>();
++                Time delayTime;
++                if (mobA && mobB)
++                {
++                    delayTime = Seconds(mobA->GetDistanceFrom(mobB) / 299792458.0);
++                }
++                else
++                {
++                    TimeValue delayAttr;
++                    channel->GetAttribute("Delay", delayAttr);
++                    delayTime = delayAttr.Get();
++                }
++                Time safeDelay = delayTime - NanoSeconds(150000);
++                if (safeDelay.IsNegative() || safeDelay.IsZero())
++                {
++                    safeDelay = NanoSeconds(1);
++                }
++                remoteChannelBundle->SetDelay(safeDelay);
++            }
++        }
++    }
++    Simulator::Schedule(MicroSeconds(100),
++                        &NullMessageSimulatorImpl::UpdateLookAhead,
++                        this);
+ }
+ 
+ void
+diff -ruN a/src/mpi/model/null-message-simulator-impl.h b/src/mpi/model/null-message-simulator-impl.h
+--- a/src/mpi/model/null-message-simulator-impl.h	2026-11-30 13:17:54.738566880 +0100
++++ b/src/mpi/model/null-message-simulator-impl.h	2026-11-30 13:17:54.847121087 +0100
+@@ -100,10 +100,17 @@
+     /**
+      * Calculate the lookahead allowable for this MPI task.   Basically
+      * the minimum latency on links to neighbor MPI tasks.
++     * Schedules UpdateLookAhead.
+      */
+     void CalculateLookAhead();
+ 
+     /**
++     * Update the lookahead from the current channel delays (every 100 us);
++     * needed for moving nodes, whose link delays change.
++     */
++    void UpdateLookAhead();
++
++    /**
+      * Process the next event on the queue.
+      */
+     void ProcessOneEvent();
+diff -ruN a/src/mpi/model/remote-channel-bundle.cc b/src/mpi/model/remote-channel-bundle.cc
+--- a/src/mpi/model/remote-channel-bundle.cc	2026-11-30 13:17:54.742283080 +0100
++++ b/src/mpi/model/remote-channel-bundle.cc	2026-11-30 13:17:54.847185977 +0100
+@@ -81,6 +81,12 @@
+ }
+ 
+ void
++RemoteChannelBundle::SetDelay(Time newDelay)
++{
++    m_delay = ns3::Min(m_delay, newDelay);
++}
++
++void
+ RemoteChannelBundle::SetEventId(EventId id)
+ {
+     m_nullEventId = id;
+diff -ruN a/src/mpi/model/remote-channel-bundle.h b/src/mpi/model/remote-channel-bundle.h
+--- a/src/mpi/model/remote-channel-bundle.h	2026-11-30 13:17:54.745988456 +0100
++++ b/src/mpi/model/remote-channel-bundle.h	2026-11-30 13:17:54.847241936 +0100
+@@ -94,6 +94,13 @@
+     Time GetDelay() const;
+ 
+     /**
++     * Set the minimum delay along any channel to a new delay if it is smaller
++     * than the current delay.
++     * @param newDelay The new minimum delay for the bundle.
++     */
++    void SetDelay(Time newDelay);
++
++    /**
+      * Set the event ID of the Null Message send event currently scheduled
+      * for this channel.
+      *

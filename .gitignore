@@ -1,0 +1,4 @@
+ns-3.45/
+mysim_results/
+__pycache__/
+.DS_Store
