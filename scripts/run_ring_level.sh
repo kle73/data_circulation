@@ -9,4 +9,4 @@ run_sim ring_level 1 \
     --islRate=80000 --islQueue=4000 --maxQueueFillLevel=100 --ringQueueHeadroom=20000 \
     --trafficShare=1 --trafficShareBroadcast=0 --objectSize=10 --ttl=10000 \
     --accessInterval=0.025 --accessStart=15 \
-    --switchRule=ring --switchMargin=0 --scale=8 --simDur=1300
+    --switchRule=ring --switchMargin=0 --scale=8 --simDur=1300 --switchInsertion=local

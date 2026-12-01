@@ -32,8 +32,16 @@ contrib/satellite_network/          the ns-3 module of this project
 scratch/storage_in_space.cc         main program (all options: --PrintHelp)
 scratch/satellite-simulation-data/  TLE files of Iridium and Starlink shell 2
 run_loss_decay.sh                   the loss and decay runs
-analysis/loss_decay.py              their analysis
 scripts/                            one script per run of the paper
+analysis/                           analysis of the runs: the figures and tables of the paper, see below
+  loss_decay.py                     loss and decay runs: decay, reassemblable objects, repair times
+  fig_repair.py                     figure "Lossy-link runs" and the values of section "Decay and Repair"
+  plot_storage.py                   figure "Iridium main run" (stored data, queues, round trip), section "Lossless Operation and Constant Storage"
+  ring_backlog_table.py             table "Contraction of the up-ring ISLs", Iridium: contraction backlog per ring ISL
+  starlink_backlog_table.py         table "Contraction of the up-ring ISLs", Starlink shell 2: contraction backlog of the 36 entry queues
+  early_start_table.py              table "Down-ring relocations started early": change of the queues at an early relocation
+  ablation_table.py                 table "Ablation runs": drops, lost packets, largest queue, stored data
+  run_files.py                      helpers (files, scale and relocation times of a run folder)
 orbit_model/                        model computations from the orbits alone (no simulation), see below
 ```
 
@@ -145,7 +153,7 @@ prints the commands, `OUT_DIR`, `TLE_DIR` and `MPI_FLAGS` can be set.
 
 | script | run (Table "Simulation runs") |
 |---|---|
-| `scripts/run_iridium_main.sh` | Main, Iridium, full size, 1300 s |
+| `scripts/run_iridium_main.sh` | Main, Iridium, scale 8, 1300 s |
 | `scripts/run_starlink_main.sh` | Main, Starlink shell 2, scale 10, 480 s |
 | `scripts/run_ablation.sh` | Ablation: full design, baseline (equator-switch), no levels; scale 8 |
 | `scripts/run_early_relocation.sh` | Early start: down-ring relocation 60, 140, 220 s early; scale 8 |
@@ -155,11 +163,35 @@ prints the commands, `OUT_DIR`, `TLE_DIR` and `MPI_FLAGS` can be set.
 
 Example: `scripts/run_early_relocation.sh 2` (12 processes) or `scripts/run_early_relocation.sh 2 140`.
 
+## Figures and tables of the paper
+
+The analysis scripts read the output folder of a run (`<batch>/<run>/` with `command.txt`, `std_out.txt`,
+`queue_stats/`, `packet_stats/`, `repair/`); they need Python 3 with numpy, pandas and matplotlib
+(pyarrow optional, for speed). Counts of scaled runs (`--scale k`) are multiplied by k, so that all numbers
+are given at 80 Gbit/s as in the paper; times are not scaled. The scripts print the values the paper uses
+(they do not write LaTeX). Run them from the ns-3 folder:
+
+| paper | run | command |
+|---|---|---|
+| Figure "Iridium main run", section "Lossless Operation and Constant Storage" | Iridium main | `python3 analysis/plot_storage.py <run>/packet_stats/experiment4/packet_statisticsS1.txt <run>/queue_stats/experiment4/queue_statisticsS1.csv --log <run>/std_out.txt --scale 8` |
+| Table "Ablation runs", section "Loss Mechanisms under Orbital Motion" | ablation | `python3 analysis/ablation_table.py <ablation batch folder>` |
+| Table "Down-ring relocations started early", measured column | early start | `python3 analysis/early_start_table.py <early_relocation batch folder> --sum-dl early_60=1499 early_140=629 early_220=-246` (Sum dL and the predicted column from `orbit_model/orbit_contraction.py`) |
+| Table "Contraction of the up-ring ISLs", Iridium, per-link | Iridium main | `python3 analysis/ring_backlog_table.py <run>/queue_stats/experiment4/queue_statisticsS1.csv --ring up --switches 527,1075 --scale 8` |
+| Table "Contraction of the up-ring ISLs", Iridium, ring-level | ring-level | `python3 analysis/ring_backlog_table.py <run>/queue_stats/experiment4/queue_statisticsS1.csv --ring up --switches 329,877 --scale 8` |
+| Table "Contraction of the up-ring ISLs", Starlink | Starlink main | `python3 analysis/starlink_backlog_table.py <run>/queue_stats/experiment4/queue_statisticsS1.csv --scale 10 --switches-up 141,430 --switches-down 148,436` |
+| Table "Contraction of the up-ring ISLs", predicted columns; figure "Contraction backlog per relocation period" | -- | `orbit_model/` (see below) |
+| Figure "Lossy-link runs", section "Decay and Repair" | lossy links | `run_loss_decay.sh` runs `analysis/loss_decay.py` on its batch folder at the end (or by hand: `python3 analysis/loss_decay.py <batch folder> --lap 5.81`); then `python3 analysis/fig_repair.py --dir <batch folder>` |
+
+Table "Contraction of the up-ring ISLs" uses the full relocation period of the up-ring (the period between its two relocations); the scripts
+also print the partial first period and the down-ring. The tables "Tree carousel vs. circulation" and "Simulation runs" and the figures of the constellation,
+the ring, the levels, the relocation and the timing condition contain no simulation data. Figures are named
+by their caption, since their numbers depend on the version of the paper.
+
 ## Model computations
 
 The numbers and figures of the paper that are computed from the orbits alone, without the simulator, come
 from the Python scripts in `orbit_model/` (relocation times and contraction per ring ISL from the TLE files,
-Table IV ring length changes, Table V predictions, the headroom sweep of Fig. 7). They run without ns-3;
+table "Down-ring relocations started early" ring length changes, table "Contraction of the up-ring ISLs" predictions, the headroom sweep). They run without ns-3;
 `orbit_model/README.md` lists which script is used for which part of the paper.
 
 ## Acknowledgements

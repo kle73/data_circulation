@@ -48,7 +48,7 @@ class Const:
         return L, ok, lat
 
 
-# shells used in the paper (Fig. 7); Iridium phasing f=2 as in the runs' TLE set is an assumption
+# shells used in the paper (figure "Contraction backlog per relocation period"); Iridium phasing f=2 as in the runs' TLE set is an assumption
 IRIDIUM = Const("Iridium", 780, 86.4, 6, 11, 2, True)
 STARLINK70 = Const("Starlink 70°", 570, 70, 36, 20, 1, False)
 STARLINK53 = Const("Starlink 53°", 550, 53, 72, 22, 1, False)

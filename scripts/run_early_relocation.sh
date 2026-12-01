@@ -1,8 +1,8 @@
 #!/bin/bash
 # Paper: early-start runs (Table "Simulation runs": Early start, Iridium, kappa 8, 340 s, 3 start times;
 # Table "Down-ring relocations started early", Section "Relocation Timing").
-# The first down-ring relocation starts 60, 140 and 220 s before the per-link condition holds (normally
-# 250 s + 50 s margin); --simDur must exceed the time the relocation is due.
+# The first down-ring relocation starts 60, 140 and 220 s before the per-link condition holds
+# --simDur must exceed the time the relocation is due.
 # Usage: scripts/run_early_relocation.sh <ranksPerOrbit (0: no MPI)> [60 140 220]
 source "$(dirname "$0")/common.sh"
 start_batch early_relocation "${1:-}" 6

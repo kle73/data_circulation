@@ -1,4 +1,4 @@
-"""Fig. 7: contraction backlog per relocation period, per-link vs ring-level timing."""
+"""figure "Contraction backlog per relocation period": contraction backlog per relocation period, per-link vs ring-level timing."""
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, numpy as np, itertools
 from matplotlib.ticker import FuncFormatter, FixedLocator, NullLocator
@@ -11,7 +11,7 @@ kfmt = FuncFormatter(lambda v, _: f"{v/1000:g}k" if v >= 1000 else f"{v:g}")
 
 # Model values from headroom.py (headroom_model.csv). Iridium is shown with measured values (Walker-Star results
 # depend strongly on the phasing): fullest entry queue and ring total (forward + return stream) of the up-ring,
-# per-link from the main run, ring-level from the ring-level run (ring_backlog_table.py, Table V of the paper);
+# per-link from the main run, ring-level from the ring-level run (ring_backlog_table.py, table "Contraction of the up-ring ISLs" of the paper);
 # contraction backlog only, without the merge transient.
 import csv
 def load(path="headroom_model.csv"):

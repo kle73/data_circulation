@@ -3,15 +3,15 @@
 
 Computes, for the Iridium and the Starlink shell 2 run, without any simulation output:
   * the relocation times of the per-link condition (eq. 4: every old ring ISL no longer than the new one),
-    rounded up to whole seconds as in the simulator (Section VII-A: Iridium down 250/798 s, up 527/1075 s;
+    rounded up to whole seconds as in the simulator (section "Setup": Iridium down 250/798 s, up 527/1075 s;
     Starlink up 141/430 s, down 148/436 s);
   * the ring-level trigger (condition (i): new ring no shorter than the old one) and how much earlier it
-    holds (Section VII-D: about 197 s), and the rate at which the ring length difference changes at the
-    per-link trigger (Section IV-C: about 11 km/s, i.e. about 0.1 s per km of position error);
+    holds (section "Relocation Timing": about 197 s), and the rate at which the ring length difference changes at the
+    per-link trigger (section "P3: Relocation Timed by the Orbits": about 11 km/s, i.e. about 0.1 s per km of position error);
   * the contraction of every ring ISL within a relocation period and the predicted backlog R*dL/c
-    (Table V, columns dL and R dL/c; Section VII-E);
-  * the change of ring length for the early-start runs (Table IV: Sum dL for 60, 140, 220 s early);
-  * the length changes of in-plane ISLs (Section VII-A: in-plane ISLs keep the total length of a plane).
+    (table "Contraction of the up-ring ISLs", columns dL and R dL/c; section "Headroom");
+  * the change of ring length for the early-start runs (table "Down-ring relocations started early": Sum dL for 60, 140, 220 s early);
+  * the length changes of in-plane ISLs (section "Setup": in-plane ISLs keep the total length of a plane).
 
 Usage:  python3 model/orbit_contraction.py [--tle-dir scratch/satellite-simulation-data]
 Requires numpy and sgp4 (pip install sgp4).

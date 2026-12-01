@@ -1,5 +1,5 @@
 #!/bin/bash
-# Paper: main run, Iridium (Table "Simulation runs": Main, Iridium, kappa 1, 1300 s, per-link).
+# Paper: main run, Iridium (Table "Simulation runs": Main, Iridium, kappa 8, 1300 s, per-link).
 # Used in: lossless operation and constant storage (Fig. main), headroom (Table backlog), access time.
 # Usage: scripts/run_iridium_main.sh <ranksPerOrbit (0: no MPI)>      DRY_RUN=1 prints the command
 source "$(dirname "$0")/common.sh"

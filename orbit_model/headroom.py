@@ -1,4 +1,4 @@
-"""Contraction backlog per relocation period from the orbits alone (Fig. 7, Section VII-E).
+"""Contraction backlog per relocation period from the orbits alone (figure "Contraction backlog per relocation period", section "Headroom").
 
 A ring sits at position k (one satellite per plane). During a relocation period every ring ISL
 that shortens pushes R*dL/c packets into the queue behind it (eq. 2). The backlog of an ISL at

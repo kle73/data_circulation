@@ -6,7 +6,7 @@ source "$(dirname "$0")/common.sh"
 start_batch starlink_main "${1:-}" 36
 run_sim starlink 1 \
     --constellation=starlink --routingAlgorithm=ring-switch-walker-delta --contentGeneration=fill-double \
-    --islRate=80000 --islQueue=4000 --maxQueueFillLevel=100 \
+    --islRate=80000 --islQueue=4000 --maxQueueFillLevel=100 --ringQueueHeadroom=20000\
     --trafficShare=1 --trafficShareBroadcast=0 --objectSize=10 --ttl=10000 \
     --accessInterval=0.015 --accessStart=30 --accessTimeout=10 \
     --scale=10 --simDur=480 --switchMargin=0 --switchInsertion=local
