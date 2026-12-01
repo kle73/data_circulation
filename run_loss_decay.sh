@@ -26,7 +26,7 @@
 #   TRACE_SEEN     1: log the first pass of traced fragments everywhere [1 for L2/L2R, else 0]
 #   REPAIR_TIMEOUT laps without a pass until a copy counts as lost      [1.25]
 #   SWITCH_INSERTION pause | local: storing, deleting and repairing around a relocation
-#                  (--switchInsertion; local: no pause once the levels hold)        [pause]
+#                  (--switchInsertion; local: no pause once the levels hold)        [local]
 #   OUT_DIR        output folder                                        [mysim_results]
 #   TLE_DIR        folder with tle-<constellation>.txt                  [scratch/satellite-simulation-data]
 #   MPI_FLAGS      extra flags for mpiexec                              []
@@ -69,7 +69,7 @@ done
 
 BATCH_DIR="$OUT_DIR/loss_decay_$(date +%Y%m%d_%H%M%S)"
 COMMON="--tleDir=$TLE_DIR --constellation=$CONSTELLATION --routingAlgorithm=$ROUTING \
---contentGeneration=fill-double --islRate=80000 --islQueue=4000 --maxQueueFillLevel=100 \
+--contentGeneration=fill-double --islRate=80000 --islQueue=4000 --maxQueueFillLevel=100 --ringQueueHeadroom=20000\
 --trafficShare=1 --trafficShareBroadcast=0 --objectSize=$OBJECT_SIZE --ttl=100000 --scale=$SCALE \
 --generationStop=$FILL --fillPeriodEnd=$FILL --copyStats=true --traceEvery=$TRACE_EVERY \
 --repairTimeout=$REPAIR_TIMEOUT --switchInsertion=$SWITCH_INSERTION --numRanksPerOrbit=$RANKS_PER_ORBIT \

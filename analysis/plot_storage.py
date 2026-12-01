@@ -44,7 +44,7 @@ import matplotlib.pyplot as plt
 
 # style (same as the figures of the simulation results section)
 SURF, INK, INK2, MUTED, GRID = '#fcfcfb', '#0b0b0b', '#52514e', '#898781', '#e6e5e1'
-BLUE, ORANGE, AQUA = '#2a78d6', '#eb6834', '#1baf7a'
+BLUE, ORANGE, AQUA = '#2a78d6', '#eb6834', '#1baa7d'   # as in the other figures of the paper
 RTT_NONE = 10.0  # mean RTT written by a satellite before it has measured one
 BYTE_UNITS = [(1e12, 'TB'), (1e9, 'GB'), (1e6, 'MB'), (1e3, 'kB'), (1.0, 'bytes')]
 
@@ -56,7 +56,7 @@ def parse_args():
     ap.add_argument('--log', help='console output of the run (std_out.txt) with the ring switch times')
     ap.add_argument('--out', default='.', help='output folder (default: current folder)')
     ap.add_argument('--name', default='stored_queue_rtt', help='file name without extension (default: stored_queue_rtt)')
-    ap.add_argument('--height', type=float, default=1.8, help='figure height [in] at 3.5 in width')
+    ap.add_argument('--height', type=float, default=2.5, help='figure height [in] at 3.5 in width')
     ap.add_argument('--format', nargs='+', default=['pdf', 'png'], help='output formats (default: pdf png)')
     ap.add_argument('--packet-bytes', type=float, default=1500.0,
                     help='bytes of data per packet (default 1500, the payload size)')
@@ -236,30 +236,32 @@ def main():
         print(f'volumes scaled by k = {args.scale:g} (shown at 80 Gbit/s)')
 
     # paper style (same as the other figures of the evaluation): serif 7.5 pt, one column wide
-    plt.rcParams.update({'font.family': 'serif', 'font.size': 7.5, 'axes.edgecolor': '#5a5955',
+    # same style as the other figures of the paper (fig_repair.py, fig_headroom.py): serif 7 pt, white
+    plt.rcParams.update({'font.family': 'serif', 'font.size': 7, 'axes.edgecolor': '#5a5955', 'mathtext.fontset': 'cm',
+                         'axes.facecolor': 'white',
                          'axes.linewidth': 0.6, 'xtick.color': '#1a1a1a', 'ytick.color': '#1a1a1a',
                          'xtick.major.width': 0.6, 'ytick.major.width': 0.6, 'xtick.major.size': 2,
                          'ytick.major.size': 2, 'axes.labelcolor': '#000000', 'text.color': '#000000',
                          'figure.facecolor': 'white', 'savefig.facecolor': 'white', 'pdf.fonttype': 42})
     fig, axes = plt.subplots(3, 1, figsize=(3.5, args.height), sharex=True, layout='constrained',
-                             gridspec_kw={'height_ratios': [0.6, 1.25, 0.9]})
-    fig.get_layout_engine().set(h_pad=0.01, hspace=0.04)
+                             gridspec_kw={'height_ratios': [0.55, 1.2, 0.85]})
+    fig.get_layout_engine().set(h_pad=0.02, hspace=0.05)
     for ax in axes:
         ax.spines[['top', 'right']].set_visible(False)
         ax.grid(axis='y', color='#dcdbd5', lw=0.5)
         ax.set_axisbelow(True)
     gb = 1e9
-    axes[0].plot(ts, st / gb, color=BLUE, lw=1.0)
+    axes[0].plot(ts, st / gb, color=BLUE, lw=1.2)
     axes[0].set_ylim(0, st.max() / gb * 1.15)
-    axes[0].text(0.5, 0.42, 'stored data [GB]', transform=axes[0].transAxes, ha='center', va='center', fontsize=7, bbox=dict(fc='white', ec='none', pad=0.6), zorder=5)
-    axes[1].plot(tq, qu / gb, color=ORANGE, lw=0.9)
+    axes[0].set_title('stored data [GB]', fontsize=7, pad=9)
+    axes[1].plot(tq, qu / gb, color=ORANGE, lw=1.1)
     lo, hi = qu.min() / gb, qu.max() / gb
-    axes[1].set_ylim(np.floor(lo * 20) / 20, np.ceil(hi * 20) / 20 + 0.03)
-    axes[1].text(0.015, 0.95, 'data and reserved slots in ISL queues [GB]', transform=axes[1].transAxes, ha='left', va='top', fontsize=7, bbox=dict(fc='white', ec='none', pad=0.6), zorder=5)
-    axes[2].plot(tr, rv, color=AQUA, lw=0.9)
+    axes[1].set_ylim(np.floor(lo * 20) / 20, np.ceil(hi * 20) / 20)
+    axes[1].set_title('data and reserved slots in all ISL queues [GB]', fontsize=7, pad=2.5)
+    axes[2].plot(tr, rv, color=AQUA, lw=1.1)
     r_lo = np.percentile(rv, 1)          # leave out the first seconds of the fill
-    axes[2].set_ylim(np.floor(r_lo * 1000) / 1000 - 0.001, np.ceil(rv.max() * 1000) / 1000)
-    axes[2].text(0.985, 0.1, 'mean round-trip time [s]', transform=axes[2].transAxes, ha='right', va='bottom', fontsize=7, bbox=dict(fc='white', ec='none', pad=0.6), zorder=5)
+    axes[2].set_ylim(np.floor(r_lo * 1000) / 1000, np.ceil(rv.max() * 1000) / 1000)
+    axes[2].set_title('mean round-trip time of the copies [s]', fontsize=7, pad=2.5)
     axes[2].set_xlabel('time [s]', labelpad=1)
     axes[0].set_yticks([0, 10])
     axes[1].yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.1))
@@ -274,7 +276,7 @@ def main():
                     ax.axvline(t, color='#5a5955', lw=0.6, ls=ls, zorder=0)
                     if i == 0:
                         ax.text(t, 1.02, ring.lower(), transform=ax.get_xaxis_transform(), ha='center',
-                                va='bottom', fontsize=6.5, color='#1a1a1a')
+                                va='bottom', fontsize=6.3, color='#1a1a1a')
     axes[0].set_xlim(0, t_end)
     os.makedirs(args.out, exist_ok=True)
     for fmt in args.format:
